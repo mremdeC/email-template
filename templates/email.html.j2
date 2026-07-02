@@ -1,0 +1,79 @@
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+</head>
+<body>
+<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
+
+  {% if show_external_warning %}
+  <table border="0" cellspacing="0" cellpadding="0" width="100%" style="width:100%; margin-bottom: 16px;">
+    <tr>
+      <td style="background:#ECEC3A; padding:5.25pt 1.5pt; width:8px;"></td>
+      <td style="background:#AD1457; padding:5.25pt 3.75pt; word-wrap:break-word;">
+        <p style="font-size:12pt; font-family:sans-serif; color:#FDD835; margin:0;">
+          <strong>EXTERNAL MESSAGE —</strong> Please do not click links or open attachments unless you recognize the sender and know the content is safe.
+        </p>
+      </td>
+    </tr>
+  </table>
+  {% endif %}
+
+  <h2 style="color:#1f2937; margin-bottom:20px;">{{ digest_title }}</h2>
+
+  {% if key_metrics %}
+  <div style="margin-bottom:20px; padding:15px; background:#f0f9ff; border:1px solid #7c3aed; border-radius:6px;">
+    <strong style="color:#7c3aed; font-size:14px;">Key Metrics Detected:</strong>
+    <div style="margin-top:8px;">
+      {% for metric in key_metrics %}
+      <span style="display:inline-block; background:#dbeafe; color:#1e40af; padding:4px 8px; border-radius:4px; margin-right:6px; font-size:12px;">{{ metric.label }}: {{ metric.value }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <h3 style="color:#1f2937; margin-top:20px; margin-bottom:15px;">{{ mentions_title }}</h3>
+
+  {% for article in articles %}
+  <div style="margin-bottom:20px; padding:12px; border-left:3px solid #7c3aed; background:#f8f5ff;">
+    <div style="font-weight:bold; font-size:14px; margin-bottom:6px;">
+      <a href="{{ article.url }}" style="color:#0066cc; text-decoration:none;">{{ article.headline }}</a>
+    </div>
+    <div style="font-size:12px; color:#666; margin-bottom:8px;">
+      <strong>Source:</strong> {{ article.source_name }} |
+      <strong>Published:</strong> {{ article.date }}
+    </div>
+    <div style="font-size:13px; color:#333; margin-bottom:8px;">
+      {{ article.text }}
+    </div>
+    <div style="margin-top:8px; font-size:12px;">
+      <strong style="color:#7c3aed;">Metrics:</strong>
+      <span style="display:inline-block; background:#ede9fe; padding:2px 6px; border-radius:3px; margin-right:4px;">
+        sentiment: {{ article.sentiment }}
+      </span>
+      {% if article.impressions is defined %}
+      <span style="display:inline-block; background:#ede9fe; padding:2px 6px; border-radius:3px; margin-right:4px;">impressions: {{ article.impressions }}</span>
+      {% endif %}
+      {% if article.reach is defined %}
+      <span style="display:inline-block; background:#ede9fe; padding:2px 6px; border-radius:3px; margin-right:4px;">reach: {{ article.reach }}</span>
+      {% endif %}
+      {% if article.impact is defined %}
+      <span style="display:inline-block; background:#ede9fe; padding:2px 6px; border-radius:3px; margin-right:4px;">impact: {{ article.impact }}</span>
+      {% endif %}
+      {% if article.engagement is defined %}
+      <span style="display:inline-block; background:#ede9fe; padding:2px 6px; border-radius:3px; margin-right:4px;">engagement: {{ article.engagement }}</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if articles|length == 0 %}
+  <p style="color:#9ca3af; text-align:center;">No mentions for today.</p>
+  {% endif %}
+
+  <div style="margin-top:30px; padding-top:20px; border-top:1px solid #ddd; font-size:12px; color:#999;">
+    <p>{{ footer_text }}</p>
+  </div>
+
+</div>
+</body>
+</html>

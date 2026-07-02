@@ -143,3 +143,101 @@ def test_render_digest_renders_template_file() -> None:
     assert "Weather Center" in html
     assert "Test Digest" in html
     assert "News Team" in html
+
+
+def test_render_email_template_with_articles() -> None:
+    from template.engine import EmailTemplateEngine
+
+    engine = EmailTemplateEngine()
+    html = engine.render(
+        "email.html.j2",
+        {
+            "digest_title": "Daily Executive Digest",
+            "show_external_warning": True,
+            "mentions_title": "Top Mentions",
+            "footer_text": "This is an automated email. Please do not reply.",
+            "key_metrics": [
+                {"label": "sentiment", "value": "neutral"},
+                {"label": "impressions", "value": "0"},
+                {"label": "reach", "value": "40,455"},
+            ],
+            "articles": [
+                {
+                    "headline": "Markets Rally on Tech Earnings",
+                    "url": "https://example.com/markets",
+                    "text": "Stocks climbed sharply today as tech companies reported strong quarterly results.",
+                    "date": "02/07/2026",
+                    "source_name": "Finance Daily",
+                    "sentiment": "positive",
+                    "impressions": "15000",
+                    "reach": "100000",
+                    "impact": "45.2",
+                    "engagement": "1200",
+                },
+                {
+                    "headline": "Storm Warning Issued for Coast",
+                    "url": "https://example.com/storm",
+                    "text": "Authorities urge residents to prepare for the approaching hurricane.",
+                    "date": "01/07/2026",
+                    "source_name": "Weather Center",
+                    "sentiment": "negative",
+                    "impressions": "8000",
+                    "reach": "50000",
+                    "impact": "78.1",
+                    "engagement": "3400",
+                },
+                {
+                    "headline": "New Park Opens Downtown",
+                    "url": "https://example.com/park",
+                    "text": "The city inaugurated a new green space in the downtown area.",
+                    "date": "30/06/2026",
+                    "source_name": "Local News",
+                    "sentiment": "neutral",
+                    "impressions": "3000",
+                    "reach": "15000",
+                    "impact": "12.0",
+                    "engagement": "200",
+                },
+            ],
+        },
+    )
+    assert "Daily Executive Digest" in html
+    assert "Top Mentions" in html
+    assert "Markets Rally on Tech Earnings" in html
+    assert "Storm Warning Issued for Coast" in html
+    assert "New Park Opens Downtown" in html
+    assert "Finance Daily" in html
+    assert "Weather Center" in html
+    assert "Local News" in html
+    assert "positive" in html
+    assert "negative" in html
+    assert "neutral" in html
+    assert "sentiment: positive" in html
+    assert "sentiment: negative" in html
+    assert "sentiment: neutral" in html
+    assert "impressions: 15000" in html
+    assert "reach: 100000" in html
+    assert "impact: 45.2" in html
+    assert "engagement: 1200" in html
+    assert "EXTERNAL MESSAGE" in html
+    assert "This is an automated email" in html
+    assert "https://example.com/markets" in html
+    assert "https://example.com/storm" in html
+
+
+def test_render_email_template_no_external_warning() -> None:
+    from template.engine import EmailTemplateEngine
+
+    engine = EmailTemplateEngine()
+    html = engine.render(
+        "email.html.j2",
+        {
+            "digest_title": "Digest",
+            "show_external_warning": False,
+            "articles": [],
+            "footer_text": "Footer",
+        },
+    )
+    assert "Digest" in html
+    assert "EXTERNAL MESSAGE" not in html
+    assert "No mentions for today" in html
