@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Welcome!</title>
+</head>
+<body>
+  <h1>Welcome, {{ name }}!</h1>
+  <p>Thank you for joining {{ product_name }}. We're excited to have you on board.</p>
+  <p>Get started by visiting your <a href="{{ dashboard_url }}">dashboard</a>.</p>
+
+  {% if perks %}
+  <h2>Your Perks</h2>
+  <ul>
+    {% for perk in perks %}
+    <li>{{ perk }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <p>Best regards,<br>The {{ product_name }} Team</p>
+</body>
+</html>
