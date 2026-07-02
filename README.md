@@ -15,16 +15,33 @@ Jinja2-based email template engine with a FastAPI REST API and an MCP server for
 | `python-json-logger` | JSON (Logstash-compatible) log output |
 | `pydantic-settings` | Configuration management |
 
+## Authentication
+
+All API endpoints (except `/docs`, `/redoc`, `/openapi.json`) require the `X-Token` header.
+
+| Header | Value |
+|---|---|
+| `X-Token` | API token (default dev: `dev-token-123`) |
+
+Override the token via the `API_TOKEN` environment variable.
+
+### Swagger UI
+
+Open `/docs` in a browser, click **Authorize**, enter the token, and all requests from Swagger will include the `X-Token` header automatically.
+
 ## API Endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Liveness/readiness probe (status, version, uptime) |
-| `GET` | `/templates` | List available template files |
-| `POST` | `/render` | Render a template with variables (JSON body) |
-| `GET` | `/preview/{template_name}` | Preview a template via query params (raw HTML) |
-| `POST` | `/preview` | Preview a template via POST body (raw HTML) |
-| `GET` | `/metrics` | Prometheus metrics (auto-instrumented) |
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `GET` | `/health` | Yes | Liveness/readiness probe |
+| `GET` | `/templates` | Yes | List available template files |
+| `POST` | `/render` | Yes | Render a template with variables (JSON body) |
+| `GET` | `/preview/{template_name}` | Yes | Preview a template via query params |
+| `POST` | `/preview` | Yes | Preview a template via POST body |
+| `GET` | `/metrics` | Yes | Prometheus metrics |
+| `GET` | `/docs` | No | Swagger UI |
+| `GET` | `/redoc` | No | ReDoc |
+| `GET` | `/openapi.json` | No | OpenAPI schema |
 
 ### Interactive API Docs
 
@@ -63,18 +80,19 @@ uv sync
 uv run template-api
 
 # Health check
-curl http://127.0.0.1:8000/health
+curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/health
 
 # Render a template
 curl -X POST http://127.0.0.1:8000/render \
+  -H "X-Token: dev-token-123" \
   -H "Content-Type: application/json" \
   -d '{"template_name": "welcome.html.j2", "variables": {"name": "Alice", "product_name": "Nexus", "dashboard_url": "https://example.com"}}'
 
 # Prometheus metrics
-curl http://127.0.0.1:8000/metrics
+curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/metrics
 
-# Preview in browser
-open http://127.0.0.1:8000/preview/welcome.html.j2?name=Alice
+# Preview — open in browser (requires header, use Swagger UI or curl)
+curl -H "X-Token: dev-token-123" 'http://127.0.0.1:8000/preview/welcome.html.j2?name=Alice'
 ```
 
 ## MCP Server
@@ -86,6 +104,17 @@ uv run template-mcp
 ```
 
 Configure the API URL via the `TEMPLATE_API_URL` environment variable (default: `http://127.0.0.1:8000`).
+
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `API_TOKEN` | `dev-token-123` | Token for `X-Token` header auth |
+| `LOGGING_SERVICE` | `email-template-engine` | Service name in log records |
+| `ENV` | `development` | Environment tag in log records |
+| `TEMPLATE_API_URL` | `http://127.0.0.1:8000` | API base URL (MCP server) |
+| `HOST` | `127.0.0.1` | Server bind address |
+| `PORT` | `8000` | Server port |
 
 ## Logging
 
@@ -105,13 +134,6 @@ All logs are written as JSON lines (Logstash-compatible) to stdout. Each entry i
   "logger": "template.api"
 }
 ```
-
-Configure via environment variables:
-
-| Variable | Default | Description |
-|---|---|---|
-| `LOGGING_SERVICE` | `email-template-engine` | Service name in log records |
-| `ENV` | `development` | Environment tag in log records |
 
 ## Prometheus Metrics
 

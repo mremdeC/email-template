@@ -50,3 +50,96 @@ def test_autoescape(engine: EmailTemplateEngine, tmp_path: Path) -> None:
     html = engine.render("escape.html.j2", {"content": "<script>alert('xss')</script>"})
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
+
+
+def test_render_digest_with_articles(engine: EmailTemplateEngine, tmp_path: Path) -> None:
+    (tmp_path / "digest.html.j2").write_text(
+        """{% for article in articles %}
+<h2>{{ article.headline }}</h2>
+<p>{{ article.text }}</p>
+<p>{{ article.date }} | {{ article.source_name }} | {{ article.sentiment }}</p>
+{% endfor %}"""
+    )
+    html = engine.render(
+        "digest.html.j2",
+        {
+            "articles": [
+                {
+                    "headline": "Markets Rally",
+                    "text": "Stocks climbed today.",
+                    "date": "2026-07-02",
+                    "source_name": "Finance Daily",
+                    "sentiment": "positive",
+                },
+                {
+                    "headline": "Storm Warning",
+                    "text": "Hurricane approaching coast.",
+                    "date": "2026-07-01",
+                    "source_name": "Weather Center",
+                    "sentiment": "negative",
+                },
+                {
+                    "headline": "New Park Opens",
+                    "text": "City inaugurated a new park.",
+                    "date": "2026-06-30",
+                    "source_name": "Local News",
+                    "sentiment": "neutral",
+                },
+            ],
+        },
+    )
+    assert "Markets Rally" in html
+    assert "Storm Warning" in html
+    assert "New Park Opens" in html
+    assert "Finance Daily" in html
+    assert "Weather Center" in html
+    assert "Local News" in html
+    assert "positive" in html
+    assert "negative" in html
+    assert "neutral" in html
+
+
+def test_render_digest_empty(engine: EmailTemplateEngine, tmp_path: Path) -> None:
+    (tmp_path / "digest.html.j2").write_text(
+        "{% if articles|length == 0 %}No articles{% endif %}"
+    )
+    html = engine.render("digest.html.j2", {"articles": []})
+    assert "No articles" in html
+
+
+def test_render_digest_renders_template_file() -> None:
+    from template.engine import EmailTemplateEngine
+
+    engine = EmailTemplateEngine()
+    html = engine.render(
+        "digest.html.j2",
+        {
+            "newsletter_title": "Test Digest",
+            "date": "2026-07-02",
+            "sender": "News Team",
+            "articles": [
+                {
+                    "headline": "Market Rally",
+                    "text": "Markets up.",
+                    "date": "2026-07-02",
+                    "source_name": "Finance Daily",
+                    "sentiment": "positive",
+                },
+                {
+                    "headline": "Storm Alert",
+                    "text": "Storm coming.",
+                    "date": "2026-07-01",
+                    "source_name": "Weather Center",
+                    "sentiment": "negative",
+                },
+            ],
+        },
+    )
+    assert "Market Rally" in html
+    assert "Storm Alert" in html
+    assert "Positive" in html
+    assert "Negative" in html
+    assert "Finance Daily" in html
+    assert "Weather Center" in html
+    assert "Test Digest" in html
+    assert "News Team" in html

@@ -1,10 +1,13 @@
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.openapi.utils import get_openapi
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.security import APIKeyHeader
 from prometheus_client import Counter, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
@@ -12,6 +15,30 @@ from pydantic import BaseModel
 from template.engine import EmailTemplateEngine
 
 logger = logging.getLogger(__name__)
+
+# ── Auth ───────────────────────────────────────────────────────────────
+
+API_TOKEN = os.environ.get("API_TOKEN", "dev-token-123")
+
+# Used only for OpenAPI schema generation
+api_key_header = APIKeyHeader(name="X-Token", auto_error=False)
+
+_EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi"}
+
+
+def verify_token(request: Request) -> None:
+    if request.url.path in _EXCLUDED_PATHS:
+        return
+    token = request.headers.get("X-Token")
+    if token is None or token != API_TOKEN:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing X-Token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+# ── Lifespan ───────────────────────────────────────────────────────────
 
 
 @asynccontextmanager
@@ -24,9 +51,12 @@ async def lifespan(application: FastAPI):
     logger.info("Application shutting down")
 
 
+# ── App ────────────────────────────────────────────────────────────────
+
 app = FastAPI(
     title="Email Template Engine",
-    description="Jinja2-based email template rendering engine with REST API and MCP server support.",
+    description="Jinja2-based email template rendering engine with REST API and MCP server support. "
+    "All endpoints require the `X-Token` header (except docs).",
     version="0.1.0",
     contact={"name": "Email Template Engine Team"},
     docs_url="/docs",
@@ -35,11 +65,58 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# OpenAPI security scheme — adds "Authorize" button in Swagger UI
+
+
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        contact=app.contact,
+        routes=app.routes,
+    )
+    schema.setdefault("components", {})["securitySchemes"] = {
+        "X-Token": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "X-Token",
+            "description": "API token for authentication. Default dev token: `dev-token-123`",
+        }
+    }
+    schema["security"] = [{"X-Token": []}]
+    app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi
+
+# Auth middleware — runs on every request
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    try:
+        verify_token(request)
+    except HTTPException as exc:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
+    return await call_next(request)
+
+
+# ── Engine ─────────────────────────────────────────────────────────────
+
 engine = EmailTemplateEngine()
 
 _start_time = time.time()
 
 # ── Prometheus custom metrics ──────────────────────────────────────────
+
 RENDER_COUNTER = Counter(
     "template_renders_total", "Total number of template renders", ["template_name"]
 )
@@ -50,7 +127,6 @@ RENDER_DURATION = Histogram(
     buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.5, 1.0, 5.0),
 )
 
-# Auto-instrument all endpoints with default metrics
 Instrumentator().instrument(app).expose(app)
 
 # ── Models ─────────────────────────────────────────────────────────────
@@ -129,7 +205,10 @@ def render_template(body: RenderRequest) -> RenderResponse:
         )
         return RenderResponse(html=html)
     except Exception as e:
-        logger.warning("Template render failed", extra={"template_name": body.template_name, "error": str(e)})
+        logger.warning(
+            "Template render failed",
+            extra={"template_name": body.template_name, "error": str(e)},
+        )
         raise HTTPException(status_code=400, detail=str(e))
 
 

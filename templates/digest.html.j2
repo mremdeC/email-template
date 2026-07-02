@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Daily News Digest</title>
+</head>
+<body>
+  <h1>{{ newsletter_title }}</h1>
+  <p style="color: #6b7280;">{{ date }}</p>
+
+  <table role="presentation" cellpadding="0" cellspacing="0" style="width: 100%;">
+
+  {% for article in articles %}
+    <tr>
+      <td style="padding: 20px 0; border-bottom: 1px solid #e5e7eb;">
+        <h2 style="margin: 0 0 8px 0;">{{ article.headline }}</h2>
+
+        <p style="margin: 0 0 4px 0; color: #374151;">{{ article.text }}</p>
+
+        <p style="margin: 8px 0 0 0; font-size: 13px; color: #9ca3af;">
+          {{ article.date }} &middot; {{ article.source_name }}
+
+          {% if article.sentiment == "positive" %}
+            <span style="color: #16a34a; font-weight: bold;">&#9650; Positive</span>
+          {% elif article.sentiment == "negative" %}
+            <span style="color: #dc2626; font-weight: bold;">&#9660; Negative</span>
+          {% else %}
+            <span style="color: #6b7280; font-weight: bold;">&#9644; Neutral</span>
+          {% endif %}
+        </p>
+      </td>
+    </tr>
+  {% endfor %}
+
+  </table>
+
+  {% if articles|length == 0 %}
+    <p style="color: #9ca3af; text-align: center;">No articles for today.</p>
+  {% endif %}
+
+  <p style="margin-top: 32px; color: #6b7280; font-size: 14px;">
+    This digest was sent by {{ sender }}.
+  </p>
+</body>
+</html>
