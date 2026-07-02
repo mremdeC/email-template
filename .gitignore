@@ -1,0 +1,50 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.claude
+notes.txt
+.env
+.env.*
+.env.*.local
+!.env.example
+.ruff_cache/
+.mypy_cache/
+.claude/
+.pytest_cache/
+.pyre/
+.coverage
+htmlcov/
+.tox/
+.uv-cache
+.langgraph_api/
+logs/
+*.log
+CLAUDE.md
+.streamlit/
+envfiles/*
+!envfiles/*.example
+data/langfuse/
+.DS_Store
+.worktrees/
+
+adr/fe-adrs-for-reference/
+
+# Java
+target/
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+*.bak
+
+# Local langfuse data
+infra/data/
+/.opencode/
