@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 API_TOKEN = os.environ.get("API_TOKEN", "dev-token-123")
 
 # Used only for OpenAPI schema generation
-api_key_header = APIKeyHeader(name="X-Token", auto_error=False)
+api_key_header = APIKeyHeader(name="X-Nexus-Token", auto_error=False)
 
 _EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi"}
 
@@ -31,11 +31,11 @@ _EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi"}
 def verify_token(request: Request) -> None:
     if request.url.path in _EXCLUDED_PATHS:
         return
-    token = request.headers.get("X-Token")
+    token = request.headers.get("X-Nexus-Token")
     if token is None or token != API_TOKEN:
         raise HTTPException(
             status_code=401,
-            detail="Invalid or missing X-Token",
+            detail="Invalid or missing X-Nexus-Token",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -58,7 +58,7 @@ async def lifespan(application: FastAPI):
 app = FastAPI(
     title="Email Template Engine",
     description="Jinja2-based email template rendering engine with REST API and MCP server support. "
-    "All endpoints require the `X-Token` header (except docs).",
+    "All endpoints require the `X-Nexus-Token` header (except docs).",
     version="0.1.0",
     contact={"name": "Email Template Engine Team"},
     docs_url="/docs",
@@ -81,14 +81,14 @@ def custom_openapi():
         routes=app.routes,
     )
     schema.setdefault("components", {})["securitySchemes"] = {
-        "X-Token": {
+        "X-Nexus-Token": {
             "type": "apiKey",
             "in": "header",
-            "name": "X-Token",
+            "name": "X-Nexus-Token",
             "description": "API token for authentication. Default dev token: `dev-token-123`",
         }
     }
-    schema["security"] = [{"X-Token": []}]
+    schema["security"] = [{"X-Nexus-Token": []}]
     app.openapi_schema = schema
     return app.openapi_schema
 

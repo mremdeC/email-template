@@ -17,17 +17,17 @@ Jinja2-based email template engine with a FastAPI REST API and an MCP server for
 
 ## Authentication
 
-All API endpoints (except `/docs`, `/redoc`, `/openapi.json`) require the `X-Token` header.
+All API endpoints (except `/docs`, `/redoc`, `/openapi.json`) require the `X-Nexus-Token` header.
 
 | Header | Value |
 |---|---|
-| `X-Token` | API token (default dev: `dev-token-123`) |
+| `X-Nexus-Token` | API token (default dev: `dev-token-123`) |
 
 Override the token via the `API_TOKEN` environment variable.
 
 ### Swagger UI
 
-Open `/docs` in a browser, click **Authorize**, enter the token, and all requests from Swagger will include the `X-Token` header automatically.
+Open `/docs` in a browser, click **Authorize**, enter the token, and all requests from Swagger will include the `X-Nexus-Token` header automatically.
 
 ## API Endpoints
 
@@ -41,17 +41,11 @@ Open `/docs` in a browser, click **Authorize**, enter the token, and all request
 | `GET` | `/redoc` | No | ReDoc |
 | `GET` | `/openapi.json` | No | OpenAPI schema |
 
-### Interactive API Docs
-
-| URL | Description |
-|---|---|
-| `/docs` | Swagger UI — interactive API explorer |
-| `/redoc` | ReDoc — alternative rendered docs |
-| `/openapi.json` | OpenAPI 3.1 schema (machine-readable) |
-
-Open [http://localhost:8000/docs](http://localhost:8000/docs) after starting the server.
-
 ### POST `/render`
+
+Renders `email_digest.html` with data from `data/email_digest.json`.
+
+**Request:**
 
 ```json
 {
@@ -59,28 +53,117 @@ Open [http://localhost:8000/docs](http://localhost:8000/docs) after starting the
 }
 ```
 
-Renders the template with data from `data/email_digest.json`.
+**Response:**
+
+```json
+{
+  "html": "<!doctype html>..."
+}
+```
+
+**JSON data structure (`data/email_digest.json`):**
+
+```json
+{
+  "template": "email_digest",
+  "overview": {
+    "total_mentions": "12,480",
+    "reach": "3.9M",
+    "net_sentiment": "+23",
+    "sentiment_split": {
+      "positive": 70,
+      "neutral": 18,
+      "negtive": 12
+    },
+    "message": "Negative mentions rose 9% over the previous period, largely tied to support response-time discussions."
+  },
+  "insights_summary": "Mit dem iX3 ist die 800-Volt-Plattform 2025 an den Start gegangen...",
+  "trending_topics": [
+    {
+      "topic": "Product reliability",
+      "mentions": "2,180",
+      "change": "+18",
+      "sentiment": "positive"
+    },
+    {
+      "topic": "Support response time",
+      "mentions": "1,460",
+      "change": "-31",
+      "sentiment": "negative"
+    },
+    {
+      "topic": "New feature adoption",
+      "mentions": "1,120",
+      "change": "+12",
+      "sentiment": "positive"
+    }
+  ]
+}
+```
+
+### GET `/health`
+
+```json
+{
+  "status": "healthy",
+  "version": "0.1.0",
+  "uptime_seconds": 123.45,
+  "templates_available": 1
+}
+```
+
+### GET `/templates`
+
+```json
+{
+  "templates": ["email_digest.html"]
+}
+```
 
 ## Quick Start
+
+### Local
 
 ```bash
 # Install dependencies
 uv sync
 
 # Run the API server
-uv run template-api
+uv run template-generate-api
 
 # Health check
-curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/health
+curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/health
 
 # Render the email digest
 curl -X POST http://127.0.0.1:8000/render \
-  -H "X-Token: dev-token-123" \
+  -H "X-Nexus-Token: dev-token-123" \
   -H "Content-Type: application/json" \
   -d '{"template_name": "email_digest.html"}'
 
+# List templates
+curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/templates
+
 # Prometheus metrics
-curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/metrics
+curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/metrics
+```
+
+### Docker
+
+```bash
+# Build and start
+docker compose up --build
+
+# API available at http://localhost:8000
+# Swagger UI at http://localhost:8000/docs
+
+# Render from host
+curl -X POST http://localhost:8000/render \
+  -H "X-Nexus-Token: dev-token-123" \
+  -H "Content-Type: application/json" \
+  -d '{"template_name": "email_digest.html"}'
+
+# Stop
+docker compose down
 ```
 
 ## MCP Server
@@ -97,7 +180,7 @@ Configure the API URL via the `TEMPLATE_API_URL` environment variable (default: 
 
 | Variable | Default | Description |
 |---|---|---|
-| `API_TOKEN` | `dev-token-123` | Token for `X-Token` header auth |
+| `API_TOKEN` | `dev-token-123` | Token for `X-Nexus-Token` header auth |
 | `LOGGING_SERVICE` | `email-template-engine` | Service name in log records |
 | `ENV` | `development` | Environment tag in log records |
 | `TEMPLATE_API_URL` | `http://127.0.0.1:8000` | API base URL (MCP server) |
@@ -106,20 +189,21 @@ Configure the API URL via the `TEMPLATE_API_URL` environment variable (default: 
 
 ## Logging
 
-All logs are written as JSON lines (Logstash-compatible) to stdout. Each entry includes:
+All logs are written as JSON lines (Logstash-compatible) to stdout:
 
 ```json
 {
-  "asctime": "2026-07-02T11:29:18+0000",
-  "name": "template.api",
-  "levelname": "INFO",
+  "@version": "1",
+  "type": "email-template-engine",
+  "@timestamp": "2026-07-02T11:29:18+0000",
+  "logger_name": "template.api",
+  "level": "INFO",
   "message": "Template rendered",
-  "template_name": "welcome.html.j2",
+  "template_name": "email_digest.html",
   "duration_ms": 4.37,
   "html_length": 312,
   "service": "email-template-engine",
-  "environment": "development",
-  "logger": "template.api"
+  "environment": "development"
 }
 ```
 
@@ -140,42 +224,10 @@ Plus all default HTTP metrics from `prometheus-fastapi-instrumentator` (request 
 uv run pytest
 ```
 
-## Build with Docker
-
-```bash
-docker compose build
-docker compose up
-
-# API available at http://localhost:8000
-# Swagger UI at http://localhost:8000/docs
-```
-
-To stop:
-
-```bash
-docker compose down
-```
-
-## Prometheus + Logstash Integration (external)
-
-Filebeat or Logstash can tail the Docker container's stdout. Example Logstash input:
-
-```text
-input {
-  docker {
-    container_id => "template-api-1"
-    codec => json
-  }
-}
-output {
-  elasticsearch { ... }
-}
-```
-
 ## Project Layout
 
 ```
-templates/               # Default Jinja template directory
+templates/               # Jinja template directory
   email_digest.html
 data/                    # JSON data files
   email_digest.json
@@ -183,6 +235,7 @@ src/template/            # Package source
   engine.py              # Core EmailTemplateEngine class
   api.py                 # FastAPI application
   mcp_server.py          # MCP server (calls the API via httpx)
+  email_digest_parser.py # Email digest JSON parser
   cli.py                 # CLI entry points
   logging.py             # JSON logging configuration
 tests/                   # Pytest tests

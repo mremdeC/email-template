@@ -22,7 +22,7 @@ def _engine_templates(tmp_path: Path) -> None:
 
 client = TestClient(app)
 
-AUTH_HEADER = {"X-Token": API_TOKEN}
+AUTH_HEADER = {"X-Nexus-Token": API_TOKEN}
 
 
 class TestAuth:
@@ -31,7 +31,7 @@ class TestAuth:
         assert resp.status_code == 401
 
     def test_invalid_token_returns_401(self) -> None:
-        resp = client.get("/templates", headers={"X-Token": "wrong"})
+        resp = client.get("/templates", headers={"X-Nexus-Token": "wrong"})
         assert resp.status_code == 401
 
     def test_valid_token_succeeds(self) -> None:

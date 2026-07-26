@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-template-api = "template.cli:run_api"
+template-generate-api = "template.cli:run_api"
 template-mcp = "template.cli:run_mcp"
 
 [build-system]
