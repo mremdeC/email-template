@@ -1,0 +1,11 @@
+.newsletter-container {
+  max-width: 600px;
+  margin: 0 auto;
+  background-color: #ffffff;
+}
+
+@media only screen and (max-width: 600px) {
+  .newsletter-container {
+    width: 100% !important;
+  }
+}

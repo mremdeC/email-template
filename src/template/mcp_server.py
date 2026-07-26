@@ -1,12 +1,11 @@
 import os
-from typing import Any
 
 import httpx
 from mcp.server.fastmcp import FastMCP
 
 API_BASE_URL = os.environ.get("TEMPLATE_API_URL", "http://127.0.0.1:8000")
 
-mcp = FastMCP("email-template-engine")
+mcp = FastMCP("template-generator")
 
 
 @mcp.tool()
@@ -25,17 +24,16 @@ def list_templates() -> str:
 
 
 @mcp.tool()
-def render_template(template_name: str, variables: dict[str, Any] | None = None) -> str:
-    """Render an email template with the given variables.
+def render_template(template_name: str) -> str:
+    """Render an email template with its JSON data.
 
     Args:
-        template_name: Name of the template file (e.g. 'welcome.html.j2')
-        variables: Dictionary of variables to pass to the template
+        template_name: Name of the template file (e.g. 'email_digest.html')
     """
     try:
         resp = httpx.post(
             f"{API_BASE_URL}/render",
-            json={"template_name": template_name, "variables": variables or {}},
+            json={"template_name": template_name},
             timeout=10,
         )
         resp.raise_for_status()

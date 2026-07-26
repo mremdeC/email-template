@@ -1,12 +1,14 @@
+import json
 import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from prometheus_client import Counter, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -113,6 +115,8 @@ async def auth_middleware(request: Request, call_next):
 
 engine = EmailTemplateEngine()
 
+DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+
 _start_time = time.time()
 
 # ── Prometheus custom metrics ──────────────────────────────────────────
@@ -129,12 +133,19 @@ RENDER_DURATION = Histogram(
 
 Instrumentator().instrument(app).expose(app)
 
+
+def _load_email_digest_data() -> dict[str, Any]:
+    json_path = DATA_DIR / "email_digest.json"
+    if not json_path.exists():
+        raise FileNotFoundError(f"Email digest data not found: {json_path}")
+    with open(json_path) as f:
+        return json.load(f)
+
 # ── Models ─────────────────────────────────────────────────────────────
 
 
 class RenderRequest(BaseModel):
     template_name: str
-    variables: dict[str, Any] | None = None
 
 
 class RenderResponse(BaseModel):
@@ -149,7 +160,6 @@ class ListTemplatesResponse(BaseModel):
 
 TEMPLATES_TAG = "Templates"
 RENDER_TAG = "Render"
-PREVIEW_TAG = "Preview"
 SYSTEM_TAG = "System"
 
 # ── Endpoints ──────────────────────────────────────────────────────────
@@ -186,12 +196,19 @@ def list_templates() -> ListTemplatesResponse:
     response_model=RenderResponse,
     tags=[RENDER_TAG],
     summary="Render a template",
-    description="Render a template with the provided variables and return the HTML as JSON.",
+    description="Render the email_digest.html template with data from email_digest.json.",
 )
 def render_template(body: RenderRequest) -> RenderResponse:
     try:
         start = time.monotonic()
-        html = engine.render(body.template_name, body.variables)
+
+        variables: dict[str, Any] = {}
+
+        if body.template_name == "email_digest.html":
+            digest_data = _load_email_digest_data()
+            variables.update(digest_data)
+
+        html = engine.render(body.template_name, variables)
         duration = time.monotonic() - start
         RENDER_COUNTER.labels(template_name=body.template_name).inc()
         RENDER_DURATION.labels(template_name=body.template_name).observe(duration)
@@ -209,37 +226,4 @@ def render_template(body: RenderRequest) -> RenderResponse:
             "Template render failed",
             extra={"template_name": body.template_name, "error": str(e)},
         )
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@app.get(
-    "/preview/{template_name:path}",
-    response_class=HTMLResponse,
-    tags=[PREVIEW_TAG],
-    summary="Preview a template (GET)",
-    description="Render a template with query string variables and return raw HTML for browser preview.",
-)
-def preview_get(template_name: str, request: Request) -> str:
-    try:
-        variables = dict(request.query_params)
-        html = engine.render(template_name, variables or None)
-        logger.info("Preview rendered (GET)", extra={"template_name": template_name})
-        return html
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@app.post(
-    "/preview",
-    response_class=HTMLResponse,
-    tags=[PREVIEW_TAG],
-    summary="Preview a template (POST)",
-    description="Render a template with JSON body variables and return raw HTML for browser preview.",
-)
-def preview_post(body: RenderRequest) -> str:
-    try:
-        html = engine.render(body.template_name, body.variables)
-        logger.info("Preview rendered (POST)", extra={"template_name": body.template_name})
-        return html
-    except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

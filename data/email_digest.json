@@ -1,0 +1,35 @@
+{
+  "template": "email_digest",
+  "overview": {
+    "total_mentions": "12,480",
+    "reach": "3.9M",
+    "net_sentiment": "+23",
+    "sentiment_split": {
+      "positive": 70,
+      "neutral": 18,
+      "negtive": 12
+    },
+    "message": "Negative mentions rose 9% over the previous period, largely tied to support response-time discussions."
+  },
+  "insights_summary": "Mit dem iX3 ist die 800-Volt-Plattform 2025 an den Start gegangen, nun folgt mit dem i3 die erste Limousine mit der neuen Technologie, die den 3er in die Neuzeit überführt. BMW sah den Bestellstart für den Herbst vor, aufgrund der hohen Nachfrage – und vermutlich des frühen Bestellstarts der elektrischen C-Klasse von Mercedes – haben die Münchner aber bereits im Juni die Bücher für den mindestens 65.400 Euro teuren i3 geöffnet.",
+  "trending_topics": [
+    {
+      "topic": "Product reliability",
+      "mentions": "2,180",
+      "change": "+18",
+      "sentiment": "positive"
+    },
+    {
+      "topic": "Support response time",
+      "mentions": "1,460",
+      "change": "-31",
+      "sentiment": "negative"
+    },
+    {
+      "topic": "New feature adoption",
+      "mentions": "1,120",
+      "change": "+12",
+      "sentiment": "positive"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<div style="margin-bottom: 20px; padding: 15px; border-left: 4px solid #667eea; background-color: #f8fafc;">
+  <h3 style="margin: 0 0 10px 0; color: #1e293b; font-size: 16px;">
+    {% if article.url %}
+    <a href="{{ article.url }}" style="color: #2563eb; text-decoration: none;">{{ article.title }}</a>
+    {% else %}
+    {{ article.title }}
+    {% endif %}
+  </h3>
+  <p style="margin: 0; color: #475569; line-height: 1.6; font-size: 14px;">{{ article.text }}</p>
+  {% if article.author %}
+  <p style="margin: 10px 0 0 0; color: #64748b; font-size: 12px;">By {{ article.author }}</p>
+  {% endif %}
+</div>

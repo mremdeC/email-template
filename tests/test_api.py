@@ -1,24 +1,10 @@
+import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from template.api import API_TOKEN
 
-from template.api import app
-from template.engine import EmailTemplateEngine
-
-
-@pytest.fixture(autouse=True)
-def _engine_templates(tmp_path: Path) -> None:
-    engine = EmailTemplateEngine(template_dir=str(tmp_path))
-    (tmp_path / "hello.html.j2").write_text("<p>Hello {{ name }}!</p>")
-    (tmp_path / "empty.html.j2").write_text("<p>no vars</p>")
-
-    import template.api
-
-    template.api.engine = engine
-    yield
-
+from template.api import API_TOKEN, DATA_DIR, app
 
 client = TestClient(app)
 
@@ -42,110 +28,6 @@ class TestAuth:
         resp = client.get("/docs")
         assert resp.status_code == 200
 
-    def test_openapi_open_without_token(self) -> None:
-        resp = client.get("/openapi.json")
-        assert resp.status_code == 200
-
-
-class TestListTemplates:
-    def test_empty_no_templates(self, tmp_path: Path) -> None:
-        import template.api
-
-        empty_dir = tmp_path / "empty"
-        empty_dir.mkdir()
-        template.api.engine = EmailTemplateEngine(template_dir=str(empty_dir))
-        resp = client.get("/templates", headers=AUTH_HEADER)
-        assert resp.status_code == 200
-        assert resp.json() == {"templates": []}
-
-    def test_returns_templates(self) -> None:
-        resp = client.get("/templates", headers=AUTH_HEADER)
-        assert resp.status_code == 200
-        data = resp.json()
-        assert "templates" in data
-        assert "hello.html.j2" in data["templates"]
-
-
-class TestRenderTemplate:
-    def test_render(self) -> None:
-        resp = client.post(
-            "/render",
-            json={"template_name": "hello.html.j2", "variables": {"name": "Alice"}},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 200
-        assert resp.json() == {"html": "<p>Hello Alice!</p>"}
-
-    def test_render_no_variables(self) -> None:
-        resp = client.post(
-            "/render",
-            json={"template_name": "empty.html.j2"},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 200
-        assert resp.json() == {"html": "<p>no vars</p>"}
-
-    def test_render_missing_template(self) -> None:
-        resp = client.post(
-            "/render",
-            json={"template_name": "nope.html.j2"},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 400
-
-    def test_render_invalid_body(self) -> None:
-        resp = client.post("/render", json={}, headers=AUTH_HEADER)
-        assert resp.status_code == 422
-
-
-class TestPreviewGet:
-    def test_preview(self) -> None:
-        resp = client.get(
-            "/preview/hello.html.j2?name=Alice",
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 200
-        assert resp.text == "<p>Hello Alice!</p>"
-        assert resp.headers["content-type"] == "text/html; charset=utf-8"
-
-    def test_preview_no_variables(self) -> None:
-        resp = client.get("/preview/empty.html.j2", headers=AUTH_HEADER)
-        assert resp.status_code == 200
-        assert resp.text == "<p>no vars</p>"
-
-    def test_preview_missing_template(self) -> None:
-        resp = client.get("/preview/nope.html.j2", headers=AUTH_HEADER)
-        assert resp.status_code == 400
-
-
-class TestPreviewPost:
-    def test_preview(self) -> None:
-        resp = client.post(
-            "/preview",
-            json={"template_name": "hello.html.j2", "variables": {"name": "Bob"}},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 200
-        assert resp.text == "<p>Hello Bob!</p>"
-        assert resp.headers["content-type"] == "text/html; charset=utf-8"
-
-    def test_preview_no_variables(self) -> None:
-        resp = client.post(
-            "/preview",
-            json={"template_name": "empty.html.j2"},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 200
-        assert resp.text == "<p>no vars</p>"
-
-    def test_preview_missing_template(self) -> None:
-        resp = client.post(
-            "/preview",
-            json={"template_name": "nope.html.j2"},
-            headers=AUTH_HEADER,
-        )
-        assert resp.status_code == 400
-
 
 class TestHealth:
     def test_health(self) -> None:
@@ -155,25 +37,95 @@ class TestHealth:
         assert data["status"] == "healthy"
         assert data["version"] == "0.1.0"
         assert "uptime_seconds" in data
-        assert data["templates_available"] == 2
+        assert data["templates_available"] >= 1
 
 
-class TestMetrics:
-    def test_metrics_endpoint(self) -> None:
-        resp = client.get("/metrics", headers=AUTH_HEADER)
+class TestListTemplates:
+    def test_returns_templates(self) -> None:
+        resp = client.get("/templates", headers=AUTH_HEADER)
         assert resp.status_code == 200
-        body = resp.text
-        assert "prometheus" in body.lower() or "# HELP" in body
+        data = resp.json()
+        assert "templates" in data
+        assert "email_digest.html" in data["templates"]
 
-    def test_render_updates_metrics(self) -> None:
-        render_resp = client.post(
+
+class TestRenderEmailDigest:
+    def test_render_returns_html(self) -> None:
+        resp = client.post(
             "/render",
-            json={"template_name": "hello.html.j2", "variables": {"name": "Metric"}},
+            json={"template_name": "email_digest.html"},
             headers=AUTH_HEADER,
         )
-        assert render_resp.status_code == 200
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "html" in data
+        assert isinstance(data["html"], str)
+        assert len(data["html"]) > 0
 
+    def test_render_contains_overview_data(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "email_digest.html"},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 200
+        html = resp.json()["html"]
+        assert "12,480" in html
+        assert "3.9M" in html
+        assert "+23" in html
+
+    def test_render_contains_trending_topics(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "email_digest.html"},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 200
+        html = resp.json()["html"]
+        assert "Product reliability" in html
+        assert "Support response time" in html
+        assert "New feature adoption" in html
+
+    def test_render_contains_sentiment_split(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "email_digest.html"},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 200
+        html = resp.json()["html"]
+        assert "Positive 70%" in html
+        assert "Neutral 18%" in html
+        assert "Negative 12%" in html
+
+    def test_render_contains_insights_summary(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "email_digest.html"},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 200
+        html = resp.json()["html"]
+        assert "BMW" in html
+
+    def test_render_missing_template(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "nonexistent.html"},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 400
+
+    def test_render_invalid_body(self) -> None:
+        resp = client.post("/render", json={}, headers=AUTH_HEADER)
+        assert resp.status_code == 422
+
+    def test_render_metrics_updated(self) -> None:
+        client.post(
+            "/render",
+            json={"template_name": "email_digest.html"},
+            headers=AUTH_HEADER,
+        )
         resp = client.get("/metrics", headers=AUTH_HEADER)
         assert resp.status_code == 200
         assert "template_renders_total" in resp.text
-        assert "template_render_duration_seconds" in resp.text

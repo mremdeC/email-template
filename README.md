@@ -35,9 +35,7 @@ Open `/docs` in a browser, click **Authorize**, enter the token, and all request
 |---|---|---|---|
 | `GET` | `/health` | Yes | Liveness/readiness probe |
 | `GET` | `/templates` | Yes | List available template files |
-| `POST` | `/render` | Yes | Render a template with variables (JSON body) |
-| `GET` | `/preview/{template_name}` | Yes | Preview a template via query params |
-| `POST` | `/preview` | Yes | Preview a template via POST body |
+| `POST` | `/render` | Yes | Render email_digest.html with data from email_digest.json |
 | `GET` | `/metrics` | Yes | Prometheus metrics |
 | `GET` | `/docs` | No | Swagger UI |
 | `GET` | `/redoc` | No | ReDoc |
@@ -57,18 +55,11 @@ Open [http://localhost:8000/docs](http://localhost:8000/docs) after starting the
 
 ```json
 {
-  "template_name": "welcome.html.j2",
-  "variables": {
-    "name": "Alice",
-    "product_name": "Nexus",
-    "dashboard_url": "https://example.com"
-  }
+  "template_name": "email_digest.html"
 }
 ```
 
-### GET `/preview/{template_name}?name=Alice&product_name=Nexus`
-
-Returns raw HTML — ideal for testing in the browser.
+Renders the template with data from `data/email_digest.json`.
 
 ## Quick Start
 
@@ -82,17 +73,14 @@ uv run template-api
 # Health check
 curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/health
 
-# Render a template
+# Render the email digest
 curl -X POST http://127.0.0.1:8000/render \
   -H "X-Token: dev-token-123" \
   -H "Content-Type: application/json" \
-  -d '{"template_name": "welcome.html.j2", "variables": {"name": "Alice", "product_name": "Nexus", "dashboard_url": "https://example.com"}}'
+  -d '{"template_name": "email_digest.html"}'
 
 # Prometheus metrics
 curl -H "X-Token: dev-token-123" http://127.0.0.1:8000/metrics
-
-# Preview — open in browser (requires header, use Swagger UI or curl)
-curl -H "X-Token: dev-token-123" 'http://127.0.0.1:8000/preview/welcome.html.j2?name=Alice'
 ```
 
 ## MCP Server
@@ -188,8 +176,9 @@ output {
 
 ```
 templates/               # Default Jinja template directory
-  welcome.html.j2
-  notification.html.j2
+  email_digest.html
+data/                    # JSON data files
+  email_digest.json
 src/template/            # Package source
   engine.py              # Core EmailTemplateEngine class
   api.py                 # FastAPI application
@@ -197,6 +186,5 @@ src/template/            # Package source
   cli.py                 # CLI entry points
   logging.py             # JSON logging configuration
 tests/                   # Pytest tests
-  test_engine.py
   test_api.py
 ```
