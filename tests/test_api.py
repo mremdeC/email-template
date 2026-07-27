@@ -76,10 +76,18 @@ class TestRenderEmailDigest:
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
-        data = resp.json()
-        assert "html" in data
-        assert isinstance(data["html"], str)
-        assert len(data["html"]) > 0
+        assert "text/html" in resp.headers["content-type"]
+        assert "<!doctype" in resp.text
+        assert len(resp.text) > 0
+
+    def test_render_no_newlines(self) -> None:
+        resp = client.post(
+            "/render",
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
+            headers=AUTH_HEADER,
+        )
+        assert resp.status_code == 200
+        assert "\n" not in resp.text
 
     def test_render_contains_overview_data(self) -> None:
         resp = client.post(
@@ -88,10 +96,9 @@ class TestRenderEmailDigest:
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
-        html = resp.json()["html"]
-        assert "12,480" in html
-        assert "3.9M" in html
-        assert "+23" in html
+        assert "12,480" in resp.text
+        assert "3.9M" in resp.text
+        assert "+23" in resp.text
 
     def test_render_contains_trending_topics(self) -> None:
         resp = client.post(
@@ -100,10 +107,9 @@ class TestRenderEmailDigest:
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
-        html = resp.json()["html"]
-        assert "Product reliability" in html
-        assert "Support response time" in html
-        assert "New feature adoption" in html
+        assert "Product reliability" in resp.text
+        assert "Support response time" in resp.text
+        assert "New feature adoption" in resp.text
 
     def test_render_contains_sentiment_split(self) -> None:
         resp = client.post(
@@ -112,10 +118,9 @@ class TestRenderEmailDigest:
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
-        html = resp.json()["html"]
-        assert "Positive 70%" in html
-        assert "Neutral 18%" in html
-        assert "Negative 12%" in html
+        assert "Positive 70%" in resp.text
+        assert "Neutral 18%" in resp.text
+        assert "Negative 12%" in resp.text
 
     def test_render_contains_insights_summary(self) -> None:
         resp = client.post(
@@ -124,8 +129,7 @@ class TestRenderEmailDigest:
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
-        html = resp.json()["html"]
-        assert "BMW" in html
+        assert "BMW" in resp.text
 
     def test_render_missing_template(self) -> None:
         resp = client.post(

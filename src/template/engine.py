@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,4 +24,6 @@ class EmailTemplateEngine:
 
     def render(self, template_name: str, variables: dict[str, Any] | None = None) -> str:
         template = self.env.get_template(template_name)
-        return template.render(**(variables or {}))
+        html = template.render(**(variables or {}))
+        lines = html.split("\n")
+        return "".join(line.strip() for line in lines if line.strip())

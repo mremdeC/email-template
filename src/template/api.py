@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
 
@@ -120,10 +120,6 @@ class RenderRequest(BaseModel):
     variables: dict[str, Any] = {}
 
 
-class RenderResponse(BaseModel):
-    html: str
-
-
 class ListTemplatesResponse(BaseModel):
     templates: list[str]
 
@@ -152,12 +148,12 @@ def list_templates() -> ListTemplatesResponse:
 
 @app.post(
     "/render",
-    response_model=RenderResponse,
+    response_class=HTMLResponse,
     tags=[RENDER_TAG],
     summary="Render a template",
     description="Render a template with the provided variables and return the HTML.",
 )
-def render_template(body: RenderRequest) -> RenderResponse:
+def render_template(body: RenderRequest) -> HTMLResponse:
     try:
         start = time.monotonic()
 
@@ -173,7 +169,7 @@ def render_template(body: RenderRequest) -> RenderResponse:
                 "html_length": len(html),
             },
         )
-        return RenderResponse(html=html)
+        return HTMLResponse(content=html, media_type="text/html; charset=utf-8")
     except Exception as e:
         logger.warning(
             "Template render failed",

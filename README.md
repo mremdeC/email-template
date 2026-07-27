@@ -56,9 +56,9 @@ Renders a template with the provided variables.
       "reach": "3.9M",
       "net_sentiment": "+23",
       "sentiment_split": {
-        "positive": 70,
-        "neutral": 18,
-        "negtive": 12
+        "positive": 5,
+        "neutral": 50,
+        "negtive": 90
       },
       "message": "Negative mentions rose 9% over the previous period."
     },
@@ -120,7 +120,7 @@ curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/health
 curl -X POST http://127.0.0.1:8000/render \
   -H "X-Nexus-Token: dev-token-123" \
   -H "Content-Type: application/json" \
-  -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 70, "neutral": 18, "negtive": 12}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
+  -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 5, "neutral": 50, "negtive": 90}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
 
 # List templates
 curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/templates

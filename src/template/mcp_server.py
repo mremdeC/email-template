@@ -37,8 +37,7 @@ def render_template(template_name: str) -> str:
             timeout=10,
         )
         resp.raise_for_status()
-        data = resp.json()
-        return data.get("html", "")
+        return resp.text
     except httpx.RequestError as e:
         return f"Error contacting API: {e}"
     except httpx.HTTPStatusError as e:
