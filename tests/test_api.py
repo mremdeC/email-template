@@ -1,14 +1,17 @@
 import json
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
-from template.api import API_TOKEN, DATA_DIR, app
+from template.api import API_TOKEN, app
 
 client = TestClient(app)
 
 AUTH_HEADER = {"X-Nexus-Token": API_TOKEN}
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+DIGEST_DATA = json.loads((DATA_DIR / "email_digest.json").read_text())
 
 
 class TestAuth:
@@ -30,14 +33,30 @@ class TestAuth:
 
 
 class TestHealth:
-    def test_health(self) -> None:
-        resp = client.get("/health", headers=AUTH_HEADER)
+    def test_health_no_token_required(self) -> None:
+        resp = client.get("/health")
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "healthy"
         assert data["version"] == "0.1.0"
         assert "uptime_seconds" in data
-        assert data["templates_available"] >= 1
+
+
+class TestMetrics:
+    def test_metrics_no_token_required(self) -> None:
+        resp = client.get("/metrics")
+        assert resp.status_code == 200
+        assert "prometheus" in resp.text.lower() or "# HELP" in resp.text
+
+    def test_render_updates_metrics(self) -> None:
+        client.post(
+            "/render",
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
+            headers=AUTH_HEADER,
+        )
+        resp = client.get("/metrics")
+        assert resp.status_code == 200
+        assert "template_renders_total" in resp.text
 
 
 class TestListTemplates:
@@ -53,7 +72,7 @@ class TestRenderEmailDigest:
     def test_render_returns_html(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "email_digest.html"},
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
@@ -65,7 +84,7 @@ class TestRenderEmailDigest:
     def test_render_contains_overview_data(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "email_digest.html"},
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
@@ -77,7 +96,7 @@ class TestRenderEmailDigest:
     def test_render_contains_trending_topics(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "email_digest.html"},
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
@@ -89,7 +108,7 @@ class TestRenderEmailDigest:
     def test_render_contains_sentiment_split(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "email_digest.html"},
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
@@ -101,7 +120,7 @@ class TestRenderEmailDigest:
     def test_render_contains_insights_summary(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "email_digest.html"},
+            json={"template_name": "email_digest.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 200
@@ -111,7 +130,7 @@ class TestRenderEmailDigest:
     def test_render_missing_template(self) -> None:
         resp = client.post(
             "/render",
-            json={"template_name": "nonexistent.html"},
+            json={"template_name": "nonexistent.html", "variables": DIGEST_DATA},
             headers=AUTH_HEADER,
         )
         assert resp.status_code == 400
@@ -119,13 +138,3 @@ class TestRenderEmailDigest:
     def test_render_invalid_body(self) -> None:
         resp = client.post("/render", json={}, headers=AUTH_HEADER)
         assert resp.status_code == 422
-
-    def test_render_metrics_updated(self) -> None:
-        client.post(
-            "/render",
-            json={"template_name": "email_digest.html"},
-            headers=AUTH_HEADER,
-        )
-        resp = client.get("/metrics", headers=AUTH_HEADER)
-        assert resp.status_code == 200
-        assert "template_renders_total" in resp.text

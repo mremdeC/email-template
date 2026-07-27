@@ -1,19 +1,16 @@
-import json
 import logging
 import os
 import time
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
-from prometheus_client import Counter, Histogram
-from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 
+from template.actuator import RENDER_COUNTER, RENDER_DURATION, init_metrics, router as actuator_router
 from template.engine import EmailTemplateEngine
 
 logger = logging.getLogger(__name__)
@@ -25,7 +22,7 @@ API_TOKEN = os.environ.get("API_TOKEN", "dev-token-123")
 # Used only for OpenAPI schema generation
 api_key_header = APIKeyHeader(name="X-Nexus-Token", auto_error=False)
 
-_EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi"}
+_EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi", "/health", "/metrics"}
 
 
 def verify_token(request: Request) -> None:
@@ -115,37 +112,12 @@ async def auth_middleware(request: Request, call_next):
 
 engine = EmailTemplateEngine()
 
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
-
-_start_time = time.time()
-
-# ── Prometheus custom metrics ──────────────────────────────────────────
-
-RENDER_COUNTER = Counter(
-    "template_renders_total", "Total number of template renders", ["template_name"]
-)
-RENDER_DURATION = Histogram(
-    "template_render_duration_seconds",
-    "Time spent rendering a template",
-    ["template_name"],
-    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.5, 1.0, 5.0),
-)
-
-Instrumentator().instrument(app).expose(app)
-
-
-def _load_email_digest_data() -> dict[str, Any]:
-    json_path = DATA_DIR / "email_digest.json"
-    if not json_path.exists():
-        raise FileNotFoundError(f"Email digest data not found: {json_path}")
-    with open(json_path) as f:
-        return json.load(f)
-
 # ── Models ─────────────────────────────────────────────────────────────
 
 
 class RenderRequest(BaseModel):
     template_name: str
+    variables: dict[str, Any] = {}
 
 
 class RenderResponse(BaseModel):
@@ -160,24 +132,11 @@ class ListTemplatesResponse(BaseModel):
 
 TEMPLATES_TAG = "Templates"
 RENDER_TAG = "Render"
-SYSTEM_TAG = "System"
+
+app.include_router(actuator_router)
+init_metrics(app)
 
 # ── Endpoints ──────────────────────────────────────────────────────────
-
-
-@app.get(
-    "/health",
-    tags=[SYSTEM_TAG],
-    summary="Health check",
-    description="Liveness and readiness probe with service status, version, and uptime.",
-)
-def health() -> dict[str, Any]:
-    return {
-        "status": "healthy",
-        "version": "0.1.0",
-        "uptime_seconds": time.time() - _start_time,
-        "templates_available": len(engine.list_templates()),
-    }
 
 
 @app.get(
@@ -196,19 +155,13 @@ def list_templates() -> ListTemplatesResponse:
     response_model=RenderResponse,
     tags=[RENDER_TAG],
     summary="Render a template",
-    description="Render the email_digest.html template with data from email_digest.json.",
+    description="Render a template with the provided variables and return the HTML.",
 )
 def render_template(body: RenderRequest) -> RenderResponse:
     try:
         start = time.monotonic()
 
-        variables: dict[str, Any] = {}
-
-        if body.template_name == "email_digest.html":
-            digest_data = _load_email_digest_data()
-            variables.update(digest_data)
-
-        html = engine.render(body.template_name, variables)
+        html = engine.render(body.template_name, body.variables)
         duration = time.monotonic() - start
         RENDER_COUNTER.labels(template_name=body.template_name).inc()
         RENDER_DURATION.labels(template_name=body.template_name).observe(duration)

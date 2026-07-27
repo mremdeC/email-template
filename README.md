@@ -43,13 +43,35 @@ Open `/docs` in a browser, click **Authorize**, enter the token, and all request
 
 ### POST `/render`
 
-Renders `email_digest.html` with data from `data/email_digest.json`.
+Renders a template with the provided variables.
 
 **Request:**
 
 ```json
 {
-  "template_name": "email_digest.html"
+  "template_name": "email_digest.html",
+  "variables": {
+    "overview": {
+      "total_mentions": "12,480",
+      "reach": "3.9M",
+      "net_sentiment": "+23",
+      "sentiment_split": {
+        "positive": 70,
+        "neutral": 18,
+        "negtive": 12
+      },
+      "message": "Negative mentions rose 9% over the previous period."
+    },
+    "insights_summary": "Mit dem iX3 ist die 800-Volt-Plattform 2025 an den Start gegangen...",
+    "trending_topics": [
+      {
+        "topic": "Product reliability",
+        "mentions": "2,180",
+        "change": "+18",
+        "sentiment": "positive"
+      }
+    ]
+  }
 }
 ```
 
@@ -58,46 +80,6 @@ Renders `email_digest.html` with data from `data/email_digest.json`.
 ```json
 {
   "html": "<!doctype html>..."
-}
-```
-
-**JSON data structure (`data/email_digest.json`):**
-
-```json
-{
-  "template": "email_digest",
-  "overview": {
-    "total_mentions": "12,480",
-    "reach": "3.9M",
-    "net_sentiment": "+23",
-    "sentiment_split": {
-      "positive": 70,
-      "neutral": 18,
-      "negtive": 12
-    },
-    "message": "Negative mentions rose 9% over the previous period, largely tied to support response-time discussions."
-  },
-  "insights_summary": "Mit dem iX3 ist die 800-Volt-Plattform 2025 an den Start gegangen...",
-  "trending_topics": [
-    {
-      "topic": "Product reliability",
-      "mentions": "2,180",
-      "change": "+18",
-      "sentiment": "positive"
-    },
-    {
-      "topic": "Support response time",
-      "mentions": "1,460",
-      "change": "-31",
-      "sentiment": "negative"
-    },
-    {
-      "topic": "New feature adoption",
-      "mentions": "1,120",
-      "change": "+12",
-      "sentiment": "positive"
-    }
-  ]
 }
 ```
 
@@ -138,7 +120,7 @@ curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/health
 curl -X POST http://127.0.0.1:8000/render \
   -H "X-Nexus-Token: dev-token-123" \
   -H "Content-Type: application/json" \
-  -d '{"template_name": "email_digest.html"}'
+  -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 70, "neutral": 18, "negtive": 12}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
 
 # List templates
 curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/templates
@@ -160,7 +142,7 @@ docker compose up --build
 curl -X POST http://localhost:8000/render \
   -H "X-Nexus-Token: dev-token-123" \
   -H "Content-Type: application/json" \
-  -d '{"template_name": "email_digest.html"}'
+  -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 70, "neutral": 18, "negtive": 12}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
 
 # Stop
 docker compose down
