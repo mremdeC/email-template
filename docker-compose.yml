@@ -5,6 +5,15 @@ services:
       - "8000:8000"
     environment:
       - HOST=0.0.0.0
-      - TEMPLATE_API_URL=http://api:8000
+      - APP_CMD=template-generate-api
     volumes:
       - ./templates:/app/templates
+      - ./data:/app/data
+
+  mcp:
+    build: .
+    environment:
+      - APP_CMD=template-mcp
+      - TEMPLATE_API_URL=http://api:8000
+    depends_on:
+      - api

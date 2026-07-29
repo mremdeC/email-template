@@ -26,135 +26,13 @@
                         </table>
                     </td>
                 </tr>
-
-                <tr>
-                    <td style="padding:24px 24px 0 24px;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:8px;">
-                            <tr>
-                                <td style="padding:18px 18px 8px 18px;font-size:18px;line-height:24px;font-weight:bold;color:#111827;">
-                                    Overview
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="padding:0 18px 16px 18px;">
-                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td width="33.33%" style="padding:0 10px 12px 0;">
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;">
-                                                    <tr><td style="padding:10px 12px;color:#6b7280;font-size:12px;">Total Mentions</td></tr>
-                                                    <tr><td style="padding:0 12px 12px 12px;color:#111827;font-size:22px;font-weight:bold;">{{ overview.total_mentions }}</td></tr>
-                                                </table>
-                                            </td>
-                                            <td width="33.33%" style="padding:0 10px 12px 0;">
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;">
-                                                    <tr><td style="padding:10px 12px;color:#6b7280;font-size:12px;">Reach</td></tr>
-                                                    <tr><td style="padding:0 12px 12px 12px;color:#111827;font-size:22px;font-weight:bold;">{{ overview.reach }}</td></tr>
-                                                </table>
-                                            </td>
-                                            <td width="33.33%" style="padding:0 0 12px 0;">
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;">
-                                                    <tr><td style="padding:10px 12px;color:#6b7280;font-size:12px;">Net Sentiment</td></tr>
-                                                    <tr><td style="padding:0 12px 12px 12px;color:#065f46;font-size:22px;font-weight:bold;">{{ overview.net_sentiment }}</td></tr>
-                                                </table>
-                                            </td>
-                                        </tr>
-                                    </table>
-
-                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td style="color:#111827;font-size:13px;font-weight:bold;padding:6px 0 6px 0;">Sentiment Split</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="padding-bottom:8px;">
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                                    <tr>
-                                                        <td width="{{ overview.sentiment_split.positive }}%" style="height:10px;background:#16a34a;border-radius:20px;">&nbsp;</td>
-                                                        <td width="2%">&nbsp;</td>
-                                                        <td width="{{ 100 - overview.sentiment_split.positive - 2 }}%" style="font-size:12px;color:#374151;">Positive {{ overview.sentiment_split.positive }}%</td>
-                                                    </tr>
-                                                </table>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td style="padding-bottom:8px;">
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                                    <tr>
-                                                        <td width="{{ overview.sentiment_split.neutral }}%" style="height:10px;background:#f59e0b;border-radius:20px;">&nbsp;</td>
-                                                        <td width="2%">&nbsp;</td>
-                                                        <td width="{{ 100 - overview.sentiment_split.neutral - 2 }}%" style="font-size:12px;color:#374151;">Neutral {{ overview.sentiment_split.neutral }}%</td>
-                                                    </tr>
-                                                </table>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>
-                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                                    <tr>
-                                                        <td width="{{ overview.sentiment_split.negtive }}%" style="height:10px;background:#dc2626;border-radius:20px;">&nbsp;</td>
-                                                        <td width="2%">&nbsp;</td>
-                                                        <td width="{{ 100 - overview.sentiment_split.negtive - 2 }}%" style="font-size:12px;color:#374151;">Negative {{ overview.sentiment_split.negtive }}%</td>
-                                                    </tr>
-                                                </table>
-                                            </td>
-                                        </tr>
-                                    </table>
-
-                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;">
-                                        <tr>
-                                            <td style="padding:12px 14px;color:#9a3412;font-size:13px;line-height:18px;">
-                                                <strong>Alert:</strong> {{ overview.message }}
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-
-                <tr>
-                    <td style="padding:24px;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                            <tr>
-                                <td style="font-size:18px;line-height:24px;font-weight:bold;color:#111827;padding-bottom:12px;">
-                                    Insights Summary
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="font-size:14px;line-height:20px;color:#374151;">
-                                    {{insights_summary}}
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-
-                <tr>
-                    <td style="padding:0 24px 24px 24px;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
-                            <tr>
-                                <td colspan="4" style="background:#f8fafc;padding:14px 14px;font-size:18px;line-height:24px;font-weight:bold;color:#111827;">
-                                    Trending Topics
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="padding:10px 14px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:bold;">Topic</td>
-                                <td style="padding:10px 14px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:bold;">Mentions</td>
-                                <td style="padding:10px 14px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:bold;">Change</td>
-                                <td style="padding:10px 14px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:bold;">Sentiment</td>
-                            </tr>
-                            {% for topic in trending_topics %}
-                            <tr>
-                                <td style="padding:10px 14px;border-top:1px solid #f1f5f9;color:#111827;font-size:13px;">{{ topic.topic }}</td>
-                                <td style="padding:10px 14px;border-top:1px solid #f1f5f9;color:#111827;font-size:13px;">{{ topic.mentions }}</td>
-                                <td style="padding:10px 14px;border-top:1px solid #f1f5f9;font-size:13px;{% if topic.change.startswith('+') %}color:#16a34a;{% elif topic.change.startswith('-') %}color:#dc2626;{% endif %}">{{ topic.change }}%</td>
-                                <td style="padding:10px 14px;border-top:1px solid #f1f5f9;font-size:13px;{% if topic.sentiment == 'positive' %}color:#065f46;{% elif topic.sentiment == 'negative' %}color:#b91c1c;{% endif %}">{{ topic.sentiment|capitalize }}</td>
-                            </tr>
-                            {% endfor %}
-                        </table>
-                    </td>
-                </tr>
-
+                {% if overview %}
+                {% include "email_digest/overview.html" %}
+                {% endif %}
+                {% include "email_digest/insights_summary.html" %}
+                {% if trending_topics %}
+                {% include "email_digest/trending_topics.html" %}
+                {% endif %}
                 <tr>
                     <td style="padding:0 24px 24px 24px;">
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#111827;border-radius:8px;">
@@ -184,4 +62,3 @@
 </table>
 </body>
 </html>
-
