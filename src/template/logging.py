@@ -20,9 +20,11 @@ class LogstashFormatter(jsonlogger.JsonFormatter):
         log_record["environment"] = _ENV
 
 
-def setup_logging() -> None:
+def setup_logging(stream=None) -> None:
+    if stream is None:
+        stream = sys.stdout
     root = logging.getLogger()
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(stream)
     handler.setFormatter(
         LogstashFormatter(
             fmt="%(asctime)s %(name)s %(levelname)s %(message)s",

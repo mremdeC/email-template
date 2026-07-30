@@ -9,11 +9,3 @@ services:
     volumes:
       - ./templates:/app/templates
       - ./data:/app/data
-
-  mcp:
-    build: .
-    environment:
-      - APP_CMD=template-mcp
-      - TEMPLATE_API_URL=http://api:8000
-    depends_on:
-      - api

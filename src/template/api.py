@@ -26,7 +26,7 @@ _EXCLUDED_PATHS = {"/docs", "/redoc", "/openapi.json", "/openapi", "/health", "/
 
 
 def verify_token(request: Request) -> None:
-    if request.url.path in _EXCLUDED_PATHS:
+    if request.url.path in _EXCLUDED_PATHS or request.url.path.startswith("/mcp"):
         return
     token = request.headers.get("X-Nexus-Token")
     if token is None or token != API_TOKEN:
@@ -129,8 +129,13 @@ class ListTemplatesResponse(BaseModel):
 TEMPLATES_TAG = "Templates"
 RENDER_TAG = "Render"
 
+from template.mcp_server import mcp
+
 app.include_router(actuator_router)
 init_metrics(app)
+
+# Mount the MCP server over SSE (Server-Sent Events)
+app.mount("/mcp", mcp.sse_app())
 
 # ── Endpoints ──────────────────────────────────────────────────────────
 

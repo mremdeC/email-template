@@ -20,7 +20,8 @@ def run_api() -> None:
 
 
 def run_mcp() -> None:
-    setup_logging()
+    import sys
+    setup_logging(sys.stderr)
     from template.mcp_server import mcp
 
     mcp.run()

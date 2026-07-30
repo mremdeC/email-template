@@ -142,3 +142,10 @@ class TestRenderEmailDigest:
     def test_render_invalid_body(self) -> None:
         resp = client.post("/render", json={}, headers=AUTH_HEADER)
         assert resp.status_code == 422
+
+
+class TestMcpSSE:
+    def test_mcp_sse_endpoint_status(self) -> None:
+        # Verify the MCP SSE app is mounted correctly on the FastAPI application
+        paths = [route.path for route in app.routes if hasattr(route, "path")]
+        assert "/mcp" in paths

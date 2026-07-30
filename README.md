@@ -122,6 +122,12 @@ curl -X POST http://127.0.0.1:8000/render \
   -H "Content-Type: application/json" \
   -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 5, "neutral": 50, "negtive": 90}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
 
+
+curl -X POST http://127.0.0.1:8000/render \
+  -H "X-Nexus-Token: dev-token-123" \
+  -H "Content-Type: application/json" \
+  -d '{"template_name": "email_digest.html", "variables": {"overview": {}, "insights_summary": "Summary text", "trending_topics": []}}' -o template_design/test/test-002.html
+
 # List templates
 curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/templates
 
@@ -131,18 +137,39 @@ curl -H "X-Nexus-Token: dev-token-123" http://127.0.0.1:8000/metrics
 
 ### Docker
 
+#### 1. Unified Dockerfile (Recommended for Docker Compose)
+
+The unified `Dockerfile` supports running the REST API which includes both the standard REST endpoints and the MCP server over SSE (Server-Sent Events) in a single container.
+
+*   **Run API & SSE MCP (Default):**
+    ```bash
+    docker build -t template-engine .
+    docker run -p 8000:8000 template-engine
+    ```
+    Both the REST API (on `http://localhost:8000`) and the MCP SSE server (on `http://localhost:8000/mcp/sse`) are active inside this single container on port 8000!
+
+*   **Run Standard Stdio MCP Server (via environment variable):**
+    If you need to run the traditional stdio-based MCP server in its own container:
+    ```bash
+    docker run -i --rm -e APP_CMD=template-mcp -e TEMPLATE_API_URL=http://host.docker.internal:8000 template-engine
+    ```
+*   **Run with a custom command:**
+    ```bash
+    # Run Pytest tests in the container
+    docker run --rm template-engine uv run python -m pytest
+    ```
+
+#### 2. Docker Compose
+
+Run the entire unified application on port 8000:
+
 ```bash
 # Build and start
 docker compose up --build
 
-# API available at http://localhost:8000
-# Swagger UI at http://localhost:8000/docs
-
-# Render from host
-curl -X POST http://localhost:8000/render \
-  -H "X-Nexus-Token: dev-token-123" \
-  -H "Content-Type: application/json" \
-  -d '{"template_name": "email_digest.html", "variables": {"overview": {"total_mentions": "12,480", "reach": "3.9M", "net_sentiment": "+23", "sentiment_split": {"positive": 70, "neutral": 18, "negtive": 12}, "message": "Alert message"}, "insights_summary": "Summary text", "trending_topics": []}}'
+# API is available at http://localhost:8000
+# Swagger UI is at http://localhost:8000/docs
+# MCP SSE endpoint is at http://localhost:8000/mcp/sse
 
 # Stop
 docker compose down
@@ -150,13 +177,60 @@ docker compose down
 
 ## MCP Server
 
-The MCP server exposes two tools (`list_templates`, `render_template`) that call the API via HTTP. Start it after the API is running:
+The MCP server exposes two tools (`list_templates`, `render_template`) to explore and render email templates. It supports both **Server-Sent Events (SSE)** (embedded in the main API) and **Stdio** (traditional command line transport).
+
+### 1. SSE Server (Embedded in FastAPI)
+
+By default, launching the FastAPI server (locally or in Docker) automatically hosts the MCP server over HTTP SSE:
+
+*   **SSE URL:** `http://127.0.0.1:8000/mcp/sse`
+*   **Messages URL:** `http://127.0.0.1:8000/mcp/messages`
+
+To connect Claude Desktop to your SSE-based server, add this to your `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "template-generator-sse": {
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}
+```
+
+This is the recommended setup for production and local development as it avoids stdio logging conflicts, prevents single-process deadlocks, and runs on a single port.
+
+### 2. Stdio Server (Standalone CLI)
+
+If you prefer traditional stdio transport, you can start the MCP server as a standalone CLI:
 
 ```bash
 uv run template-mcp
 ```
 
-Configure the API URL via the `TEMPLATE_API_URL` environment variable (default: `http://127.0.0.1:8000`).
+#### Integration with Claude Desktop (Docker Stdio)
+
+To configure Claude Desktop to use the Docker-based stdio MCP server using our unified image:
+
+Add the following to your `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "template-generator-docker": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e", "APP_CMD=template-mcp",
+        "-e", "TEMPLATE_API_URL=http://host.docker.internal:8000",
+        "template-engine:latest"
+      ]
+    }
+  }
+}
+```
 
 ## Environment Variables
 
